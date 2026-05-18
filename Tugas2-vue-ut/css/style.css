@@ -1,0 +1,7 @@
+/* CSS dasar untuk tampilan aplikasi SITTA UT.
+   Komentar ini menjelaskan bahwa style.css hanya berisi styling, bukan logika Vue.js. */
+body { background-color: #f4f7f6; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    .navbar-brand { font-weight: bold; color: #ffffff !important; letter-spacing: 1px; }
+    .badge { font-size: 0.85em; padding: 0.4em 0.6em; }
+    .card { border-radius: 10px; border: none; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+    .table th { background-color: #e9ecef; }
