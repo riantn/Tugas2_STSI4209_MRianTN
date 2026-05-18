@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aplikasi SITTA - Stok Bahan Ajar</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg navbar-dark mb-4 shadow-sm" style="background-color: #694EF3;">
+    <div class="container">
+      <a class="navbar-brand" href="index.html"> SITTA UT</a>
+      <div class="collapse navbar-collapse">
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+          <li class="nav-item">
+            <a class="nav-link " href="index.html">Home</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link active" href="stok.html">Stok Bahan Ajar</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link " href="tracking.html">Tracking DO</a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <div id="app">  <!-- Root Vue element: semua Vue directive seperti v-model, v-text, v-if, v-show aktif di dalam elemen ini. -->
+  <div class="container">
+<div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="fw-bold">Manajemen Stok Bahan Ajar</h2>
+        </div>
+
+        <!-- Filter & Sort -->
+        <div class="card mb-4 border-primary">
+          <div class="card-header text-white" style="background-color: #694EF3;" >Filter & Urutkan Data</div>
+          <div class="card-body">
+            <div class="row g-3">
+              <div class="col-md-3">
+                <label class="form-label fw-bold">UT-Daerah</label>
+                <!-- v-model mengikat filter dua arah, v-text digunakan untuk menampilkan teks opsi dari upbjjList -->
+                <select class="form-select" v-model="filterDaerah">
+                  <option value="">Semua Daerah</option>
+                  <option v-for="daerah in upbjjList" :value="daerah" :key="daerah" v-text="daerah"></option>
+                </select>
+              </div>
+              <div class="col-md-3">
+                <label class="form-label fw-bold">Kategori MK (Dependent)</label>
+                <select class="form-select" v-model="filterKategori" :disabled="!filterDaerah">
+                  <option value="">Semua Kategori</option>
+                  <option v-for="kat in kategoriList" :value="kat" :key="kat" v-text="kat"></option>
+                </select>
+              </div>
+              <div class="col-md-3">
+                <label class="form-label fw-bold">Urutkan</label>
+                <select class="form-select" v-model="sortBy">
+                  <option value="">-- Pilih --</option>
+                  <option value="judul">Judul</option>
+                  <option value="stock">Jumlah Stok</option>
+                  <option value="harga">Harga</option>
+                </select>
+              </div>
+              <div class="col-md-3 d-flex flex-column justify-content-end">
+                <div class="form-check mb-2">
+                  <input class="form-check-input" type="checkbox" id="reorder" v-model="filterReorder">
+                  <label class="form-check-label text-danger fw-bold" for="reorder">Tampilkan Re-order</label>
+                </div>
+                <button class="btn btn-outline-danger w-100" @click="resetFilter">Reset Filter</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Daftar Stok -->
+        <div class="card mb-4">
+            <div class="card-body p-0 table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                    <th>Kode</th>
+                    <th>Judul MK</th>
+                    <th>Kategori</th>
+                    <th>UT-Daerah</th>
+                    <th>Lokasi Rak</th>
+                    <th>Qty</th>
+                    <th>Safety</th>
+                    <th>Status</th>
+                    <th>Catatan</th>
+                    <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr v-for="item in filteredAndSortedStok" :key="item.kode">
+                    <td v-text="item.kode" class="fw-bold text-primary"></td>
+                    <td v-text="item.judul"></td>
+                    <td v-text="item.kategori"></td>
+                    <td v-text="item.upbjj"></td>
+                    <td v-text="item.lokasiRak"></td>
+                    <td v-text="item.qty"></td>
+                    <td v-text="item.safety"></td>
+                    <td>
+                        <!-- Conditional rendering menilai status stok: v-if, v-else-if, v-else -->
+                        <span v-if="item.qty >= item.safety" class="badge bg-success">✔ Aman</span>
+                        <span v-else-if="item.qty > 0 && item.qty < item.safety" class="badge bg-warning text-dark">⚠ Menipis</span>
+                        <span v-else class="badge bg-danger">✖ Kosong</span>
+                    </td>
+                    <td v-html="item.catatanHTML"></td>
+                    <td>
+                        <button class="btn btn-sm btn-primary" @click="editStok(item)">Edit</button>
+                    </td>
+                    </tr>
+                    <!-- v-show menampilkan fallback message saat tidak ada item hasil filter -->
+                    <tr v-show="filteredAndSortedStok.length === 0">
+                        <td colspan="10" class="text-center py-4 text-muted">Data stok tidak ditemukan.</td>
+                    </tr>
+                </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Form Tambah / Edit -->
+        <div class="card mb-5 border-success">
+          <div class="card-header bg-success text-white fw-bold">
+            <span v-text="isEditingStok ? 'Edit Stok Bahan Ajar' : 'Tambah Stok Bahan Ajar Baru'"></span>
+          </div>
+          <div class="card-body">
+            <form @submit.prevent="saveStok">
+              <div class="row g-3">
+                <div class="col-md-3">
+                  <label class="form-label">Kode MK</label>
+                  <input type="text" class="form-control" v-model="newStok.kode" :disabled="isEditingStok" required>
+                </div>
+                <div class="col-md-5">
+                  <label class="form-label">Judul Mata Kuliah</label>
+                  <input type="text" class="form-control" v-model="newStok.judul" required>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label">Kategori</label>
+                  <select class="form-select" v-model="newStok.kategori" required>
+                    <option v-for="kat in kategoriList" :value="kat" v-text="kat"></option>
+                  </select>
+                </div>
+                <div class="col-md-3">
+                  <label class="form-label">UT-Daerah</label>
+                  <select class="form-select" v-model="newStok.upbjj" required>
+                    <option v-for="daerah in upbjjList" :value="daerah" v-text="daerah"></option>
+                  </select>
+                </div>
+                <div class="col-md-2">
+                  <label class="form-label">Lokasi Rak</label>
+                  <input type="text" class="form-control" v-model="newStok.lokasiRak">
+                </div>
+                <div class="col-md-2">
+                  <label class="form-label">Harga (Rp)</label>
+                  <input type="number" class="form-control" v-model.number="newStok.harga" min="0">
+                </div>
+                <div class="col-md-2">
+                  <label class="form-label">Qty (Stok)</label>
+                  <input type="number" class="form-control" v-model.number="newStok.qty" min="0" required>
+                </div>
+                <div class="col-md-2">
+                  <label class="form-label">Safety Stok</label>
+                  <input type="number" class="form-control" v-model.number="newStok.safety" min="0" required>
+                </div>
+                <div class="col-12">
+                  <label class="form-label">Catatan (Format HTML Didukung)</label>
+                  <input type="text" class="form-control" v-model="newStok.catatanHTML">
+                </div>
+                <div class="col-12 mt-3">
+                  <button type="submit" class="btn btn-success" v-text="isEditingStok ? 'Simpan Perubahan' : 'Tambah Data'"></button>
+                  <button type="button" class="btn btn-secondary ms-2" v-if="isEditingStok" @click="resetStokForm">Batal Edit</button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+  </div>\n  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/vue/2.7.14/vue.js"></script>
+  <script src="js/stok-app.js"></script>
+</body>
+</html>

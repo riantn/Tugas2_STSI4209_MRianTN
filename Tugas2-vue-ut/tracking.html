@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aplikasi SITTA - Tracking DO</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg navbar-dark mb-4 shadow-sm" style="background-color: #694EF3;">
+    <div class="container">
+      <a class="navbar-brand" href="index.html"> SITTA UT</a>
+      <div class="collapse navbar-collapse">
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+          <li class="nav-item">
+            <a class="nav-link " href="index.html">Home</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link " href="stok.html">Stok Bahan Ajar</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link active" href="tracking.html">Tracking DO</a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <div id="app">  <!-- Root Vue element: mengelola data DO, one-way binding, two-way binding, computed properties, dan watcher. -->
+  <div class="container">
+<h2 class="fw-bold mb-4">Tracking Delivery Order (DO)</h2>
+
+        <div class="row">
+          <!-- Form Input DO -->
+          <div class="col-lg-5 mb-4">
+            <div class="card border-primary">
+              <div class="card-header text-white fw-bold" style="background-color: #694EF3;">Input Delivery Order Baru</div>
+              <div class="card-body bg-light">
+                <form @submit.prevent="submitTracking">
+                  <div class="mb-3">
+                    <label class="form-label">Nomor DO (Otomatis)</label>
+                    <!-- One-way binding dengan :value pada generatedDONumber -->
+                    <input type="text" class="form-control fw-bold text-primary" :value="generatedDONumber" disabled>
+                  </div>
+                  <div class="mb-3">
+                    <label class="form-label">NIM Mahasiswa</label>
+                    <input type="text" class="form-control" v-model="newTracking.nim" required>
+                  </div>
+                  <div class="mb-3">
+                    <label class="form-label">Nama Lengkap</label>
+                    <input type="text" class="form-control" v-model="newTracking.nama" required>
+                  </div>
+                  <div class="mb-3">
+                    <label class="form-label">Ekspedisi</label>
+                    <select class="form-select" v-model="newTracking.ekspedisi" required>
+                      <option value="">-- Pilih Ekspedisi --</option>
+                      <option v-for="eks in pengirimanList" :value="eks.kode" :key="eks.kode" v-text="eks.nama"></option>
+                    </select>
+                  </div>
+                  <div class="mb-3">
+                    <label class="form-label">Paket Bahan Ajar</label>
+                    <select class="form-select" v-model="newTracking.paketKode" required>
+                      <option value="">-- Pilih Paket --</option>
+                      <option v-for="p in paket" :value="p.kode" :key="p.kode">
+                        {{ p.kode }} - {{ p.nama }}
+                      </option>
+                    </select>
+                    <!-- Detail Paket yang Muncul Saat Dipilih -->
+                    <!-- v-if menampilkan detail paket hanya ketika paket sudah dipilih -->
+                    <div v-if="selectedPaketDetail" class="alert alert-info mt-2 mb-0 p-2 border-info">
+                      <div class="small"><strong>Isi Buku:</strong> <span v-text="selectedPaketDetail.isi.join(', ')"></span></div>
+                      <div class="small"><strong>Harga Paket:</strong> Rp <span v-text="selectedPaketDetail.harga"></span></div>
+                    </div>
+                  </div>
+                  <div class="mb-3">
+                    <label class="form-label">Tanggal Kirim</label>
+                    <input type="date" class="form-control" v-model="newTracking.tanggalKirim" required>
+                  </div>
+                  <div class="mb-4">
+                    <label class="form-label">Total Harga (Otomatis)</label>
+                    <div class="input-group">
+                        <span class="input-group-text">Rp</span>
+                        <input type="number" class="form-control bg-white fw-bold" v-model.number="newTracking.total" readonly>
+                    </div>
+                  </div>
+                  <button type="submit" class="btn btn-primary w-100 fw-bold">Generate Delivery Order</button>
+                </form>
+              </div>
+            </div>
+          </div>
+
+          <!-- List DO -->
+          <div class="col-lg-7">
+            <div class="card">
+              <div class="card-header bg-dark text-white fw-bold">Histori Delivery Order</div>
+              <div class="card-body p-0">
+                <ul class="list-group list-group-flush">
+                  <li class="list-group-item p-3" v-for="(data, doNumber) in tracking" :key="doNumber">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                      <h5 class="mb-0 text-primary fw-bold" v-text="doNumber"></h5>
+                      <span class="badge bg-info text-dark" v-text="data.status"></span>
+                    </div>
+                    <div class="row small">
+                      <div class="col-sm-6 text-muted">
+                        <div><strong>Mahasiswa:</strong> {{ data.nama }} ({{ data.nim }})</div>
+                        <div><strong>Paket:</strong> {{ data.paket }}</div>
+                      </div>
+                      <div class="col-sm-6 text-sm-end text-muted">
+                        <div><strong>Via:</strong> {{ data.ekspedisi }}</div>
+                        <div><strong>Tgl Kirim:</strong> {{ data.tanggalKirim }}</div>
+                      </div>
+                    </div>
+                  </li>
+                  <!-- v-if menampilkan pesan fallback ketika tidak ada data tracking DO -->
+                  <li v-if="Object.keys(tracking).length === 0" class="list-group-item text-center py-4">Belum ada history DO.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+  </div>\n  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/vue/2.7.14/vue.js"></script>
+  <script src="js/tracking-app.js"></script>
+</body>
+</html>
